@@ -100,9 +100,14 @@ def action_recognition_agent(frames: List[Any], frames_dir: Path) -> List[Any]:
         system = ACTION_RECOGNITION_AGENT_PROMPT + (
             "\nFor each image give detected_action (short phrase), visual_cue (what the food looks like: colour, "
             "texture, bubbles, steam) and confidence 0-1. If the image is dark, blurry or shows no cooking, say "
-            "so with confidence below 0.3. Do not name ingredients you cannot see." + JSON_ONLY
+            "so with confidence below 0.3. Do not name ingredients you cannot see. "
+            "Also report hand gestures: gesture (plain words, e.g. 'pinching two fingers over the pan', "
+            "'tipping a spoon of ghee', or null if no hand gesture about an amount is visible), gesture_evidence "
+            "('none', 'weak' or 'strong'; strong only if the amount is clearly visible, such as a full spoon held "
+            "over the pan), and observed_amount (a qualitative phrase like 'one heaped spoon', only for strong "
+            "evidence, otherwise null). Never give grams, millilitres or spoon counts as numbers." + JSON_ONLY
         )
-        prompt = 'Return {"frames":[{"frame_id","detected_action","visual_cue","confidence"}]}.\n' + "\n".join(lines)
+        prompt = 'Return {"frames":[{"frame_id","detected_action","visual_cue","confidence","gesture","gesture_evidence","observed_amount"}]}.\n' + "\n".join(lines)
         data = run_json_agent("action_recognition", system, prompt, images=images)
         for item in (data or {}).get("frames", []) if isinstance(data, dict) else []:
             f = by_id.get(item.get("frame_id"))
@@ -117,6 +122,11 @@ def action_recognition_agent(frames: List[Any], frames_dir: Path) -> List[Any]:
             if str(item.get("visual_cue") or "").strip():
                 f.visual_cue = str(item["visual_cue"]).strip()
             f.confidence = round(min(conf, 0.95), 2)
+            gesture = str(item.get("gesture") or "").strip()
+            evidence = str(item.get("gesture_evidence") or "none").lower()
+            if gesture and evidence in ("weak", "strong"):
+                f.gesture, f.gesture_evidence = gesture[:140], evidence
+                f.observed_amount = logic.sanitize_observed_amount(item.get("observed_amount")) if evidence == "strong" else None
     return frames
 
 
@@ -189,7 +199,9 @@ def timeline_alignment_agent(transcript: List[Any], frames: List[Any]) -> List[D
 
 
 # ------------------------------------------------------- Agent 4: Recipe extraction
-def recipe_extraction_agent(transcript: List[Any], cook_name: str, title_hint: Optional[str]) -> Optional[Dict[str, Any]]:
+def recipe_extraction_agent(
+    transcript: List[Any], cook_name: str, title_hint: Optional[str], frames: Optional[List[Any]] = None
+) -> Optional[Dict[str, Any]]:
     """Ingredients, quantities and cooking stages, taken only from the cook's own words."""
     spoken = [s for s in transcript if s.is_cooking_instruction] or transcript
     lines = "\n".join(f"[{s.id} {s.timestamp_label}-{_fmt(s.end_time)}] {s.original_text}" for s in spoken)
@@ -201,14 +213,19 @@ def recipe_extraction_agent(transcript: List[Any], cook_name: str, title_hint: O
     prompt = (
         f"Cook: {cook_name}. Title hint: {title_hint or 'infer from the transcript'}.\nTRANSCRIPT:\n{lines}\n\n"
         'Return {"title","dish_category","ingredients":[{"name","hindi_name","quantity_display","original_expression",'
-        '"certainty","preparation_note","timestamp"}],"stages":[{"title","summary","start_time","end_time","segment_ids":[]}]}. '
-        "certainty is one of exact, approximate, traditional, needs_confirmation. Times are seconds."
+        '"certainty","preparation_note","timestamp_seconds"}],"stages":[{"title","summary","start_time","end_time","segment_ids":[]}]}. '
+        "certainty is one of exact, approximate, traditional, needs_confirmation. Times are numbers of seconds; "
+        "timestamp_seconds is when the ingredient is first added or mentioned."
     )
     data = run_json_agent("recipe_extraction", system, prompt, tools=_measurement_tools())
     if not isinstance(data, dict) or not data.get("ingredients") and not data.get("stages"):
         return None
     full_text = " ".join(s.original_text for s in transcript)
-    data["ingredients"] = logic.ground_ingredients(data.get("ingredients") or [], full_text)
+    grounded = logic.ground_ingredients(data.get("ingredients") or [], full_text)
+    for ing in grounded:  # the model may answer "01:10" or 70; normalise to seconds or None
+        ing["timestamp"] = logic.to_seconds(ing.get("timestamp_seconds", ing.get("timestamp")))
+    tol = logic.frame_tolerance([f.timestamp for f in frames]) if frames else 10.0
+    data["ingredients"] = logic.link_gestures_to_ingredients(grounded, frames or [], tol)
     return data
 
 
@@ -231,7 +248,9 @@ def recipe_generation_agent(
         "\nWrite steps from the extracted stages. original_quote and every wisdom quote must be copied word for "
         "word from the transcript. visual_cue must come from the frames or the cook's own words; if neither shows "
         "one, write 'Check the recording at this moment.' Do not add ingredients, amounts, times or temperatures "
-        "that were not stated. Use 'Needs confirmation' for unknown times." + JSON_ONLY
+        "that were not stated. Use 'Needs confirmation' for unknown times. When the cook says to wait for a "
+        "change before the next action ('jab colour change ho, tab doodh daalna'), the visual_cue is how the "
+        "food looks in the frame just BEFORE that next action, taken from FRAMES." + JSON_ONLY
     )
     prompt = (
         f"Cook: {cook_name}. Title hint: {title_hint or ''}\nEXTRACTED:\n{json.dumps(extracted, ensure_ascii=False)}\n"

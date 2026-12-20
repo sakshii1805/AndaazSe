@@ -90,6 +90,8 @@ export interface IngredientItem {
   user_note?: string | null
   preparation_note?: string | null
   timestamp?: number | null
+  visual_evidence?: string | null
+  visual_estimate?: string | null
 }
 
 export interface RecipeStep {
@@ -110,6 +112,7 @@ export interface RecipeStep {
   alignment_confidence: number
   alignment_status: 'matched' | 'partial' | 'uncertain'
   uncertainty_warning?: string | null
+  verified_by_user?: boolean
   duration_hint?: string | null
 }
 
@@ -166,4 +169,28 @@ export interface HealthResponse {
   openai_configured: boolean
   s3_configured: boolean
   mongo_configured: boolean
+}
+
+export interface SubstituteOption {
+  name: string
+  ratio: string
+  flavor_impact: string
+  where_to_find: string
+  match: 'close' | 'workable' | 'last_resort'
+  tags: string[]
+  notes?: string | null
+  easy_to_find?: boolean | null
+  source: 'curated' | 'ai'
+}
+
+export interface SubstituteResponse {
+  ingredient_id: string
+  ingredient_name: string
+  matched_as?: string | null
+  region?: string | null
+  dietary: string[]
+  source: 'curated' | 'ai' | 'none'
+  quantity_note: string
+  heads_up?: string | null
+  substitutes: SubstituteOption[]
 }

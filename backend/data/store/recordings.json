@@ -1,0 +1,450 @@
+{
+  "demo-437adcad": {
+    "id": "demo-437adcad",
+    "filename": "dadi_gajar_ka_halwa_session.mp4",
+    "content_type": "video/mp4",
+    "media_type": "video",
+    "size_bytes": 24800000,
+    "duration_seconds": 210.0,
+    "storage_backend": "demo",
+    "storage_key": "demo/demo-437adcad.mp4",
+    "media_url": "",
+    "title_hint": "Dadi's Gajar Ka Halwa",
+    "cook_name": "Dadi",
+    "language_hint": "hinglish",
+    "is_demo": true,
+    "status": "completed",
+    "progress_percent": 100,
+    "current_stage": "Preparing your recipe",
+    "processing_mode": "demo",
+    "error_message": null,
+    "recipe_id": "recipe-f4f4b4073b",
+    "stages": [
+      {
+        "key": "transcription",
+        "agent_name": "Agent 1 · Transcription Agent",
+        "title": "Transcribing your Dadi's words",
+        "description": "Preserving Hindi, English & Hinglish expressions with speaker timestamps.",
+        "status": "completed",
+        "progress": 100,
+        "started_at": "2026-12-20T17:02:58.564278+00:00",
+        "completed_at": "2026-12-20T17:02:59.483010+00:00",
+        "summary": "Captured 8 timestamped segment(s) (Preserved demo/local transcript).",
+        "logs": [
+          "Initialized transcription (hinglish) preserving Hindi/Hinglish terms...",
+          "Retained traditional expressions: achhe se, andaaz se, bhuno, gaadha, ghee, katori, khushboo, mutthi, thoda sa."
+        ]
+      },
+      {
+        "key": "action_recognition",
+        "agent_name": "Agent 2 · Cooking Action Recognition Agent",
+        "title": "Understanding cooking actions",
+        "description": "Extracting video frames with OpenCV to spot stirring, heat, and color cues.",
+        "status": "completed",
+        "progress": 100,
+        "started_at": "2026-12-20T17:02:59.486129+00:00",
+        "completed_at": "2026-12-20T17:03:00.412670+00:00",
+        "summary": "Analyzed 4 keyframe(s) (curated visual keyframes).",
+        "logs": [
+          "Extracting video keyframes with OpenCV and analyzing warmth/motion/brightness shifts...",
+          "Detected stages: Hand-grating fresh red carrots, Active stirring & roasting in ghee, Simmering carrots with milk"
+        ]
+      },
+      {
+        "key": "timeline_alignment",
+        "agent_name": "Agent 3 · Timeline Alignment Agent",
+        "title": "Matching words with visuals",
+        "description": "Aligning spoken instructions with recorded video timestamps and flagging uncertainties.",
+        "status": "warning",
+        "progress": 100,
+        "started_at": "2026-12-20T17:03:00.416933+00:00",
+        "completed_at": "2026-12-20T17:03:01.233638+00:00",
+        "summary": "Aligned timeline with 4 timestamp(s) flagged for review instead of guessing.",
+        "logs": [
+          "Comparing spoken timestamp windows against visible cooking action timestamps...",
+          "Checked 4 keyframes against 8 spoken segments."
+        ]
+      },
+      {
+        "key": "recipe_extraction",
+        "agent_name": "Agent 4 · Recipe Extraction Agent",
+        "title": "Extracting ingredients",
+        "description": "Identifying ingredients, 'thoda sa' expressions, and separating casual chat.",
+        "status": "completed",
+        "progress": 100,
+        "started_at": "2026-12-20T17:03:01.245705+00:00",
+        "completed_at": "2026-12-20T17:03:02.056569+00:00",
+        "summary": "Filtered 1 casual chatter segment(s) and tagged vague quantities honestly.",
+        "logs": [
+          "Separating casual conversation from cooking steps and auditing 'thoda sa' measurements...",
+          "Measurement guard active: no missing exact quantities fabricated."
+        ]
+      },
+      {
+        "key": "recipe_generation",
+        "agent_name": "Agent 5 · Recipe Generation Agent",
+        "title": "Preparing your recipe",
+        "description": "Crafting a beginner-friendly heirloom recipe grounded in the recording.",
+        "status": "completed",
+        "progress": 100,
+        "started_at": "2026-12-20T17:03:02.061974+00:00",
+        "completed_at": "2026-12-20T17:03:02.881900+00:00",
+        "summary": "Saved 'Dadi's Gajar Ka Halwa' with 6 ingredients and 5 synced steps.",
+        "logs": [
+          "Assembling beginner-friendly steps, visual cues, Dadi's quotes, and tips...",
+          "Recipe ready at /recipes/recipe-f4f4b4073b"
+        ]
+      }
+    ],
+    "transcript": [
+      {
+        "id": "seg-1",
+        "start_time": 0.0,
+        "end_time": 14.0,
+        "timestamp_label": "00:00",
+        "speaker": "Dadi",
+        "original_text": "Sabse pehle laal gajar ko achhe se dho lena, aur chheel lena.",
+        "hinglish_text": "Sabse pehle laal gajar ko achhe se dho lena, aur chheel lena.",
+        "english_text": "First of all, wash the red carrots thoroughly and peel them.",
+        "language": "hinglish",
+        "is_cooking_instruction": true,
+        "preserved_expressions": [
+          "achhe se"
+        ]
+      },
+      {
+        "id": "seg-2",
+        "start_time": 15.0,
+        "end_time": 34.0,
+        "timestamp_label": "00:15",
+        "speaker": "Dadi",
+        "original_text": "Ab inhe barabar se grate kar lo. Jyada mota nahi, warna pakne mein time lagta hai.",
+        "hinglish_text": "Ab inhe barabar se grate kar lo. Jyada mota nahi, warna pakne mein time lagta hai.",
+        "english_text": "Now grate them evenly. Not too thick, otherwise they take longer to cook.",
+        "language": "hinglish",
+        "is_cooking_instruction": true,
+        "preserved_expressions": []
+      },
+      {
+        "id": "seg-3",
+        "start_time": 35.0,
+        "end_time": 52.0,
+        "timestamp_label": "00:35",
+        "speaker": "Dadi",
+        "original_text": "Bhaari kadhai mein thoda sa ghee garam karenge.",
+        "hinglish_text": "Bhaari kadhai mein thoda sa ghee garam karenge.",
+        "english_text": "In a heavy-bottomed kadhai, warm a little bit of ghee.",
+        "language": "hinglish",
+        "is_cooking_instruction": true,
+        "preserved_expressions": [
+          "thoda sa",
+          "ghee"
+        ]
+      },
+      {
+        "id": "seg-4",
+        "start_time": 53.0,
+        "end_time": 69.0,
+        "timestamp_label": "00:53",
+        "speaker": "Grandchild",
+        "original_text": "Dadi, sardiyon mein aap har Sunday banati thi na yeh halwa?",
+        "hinglish_text": "Dadi, sardiyon mein aap har Sunday banati thi na yeh halwa?",
+        "english_text": "Dadi, in winters you used to make this halwa every Sunday, right?",
+        "language": "hinglish",
+        "is_cooking_instruction": false,
+        "preserved_expressions": []
+      },
+      {
+        "id": "seg-5",
+        "start_time": 70.0,
+        "end_time": 107.0,
+        "timestamp_label": "01:10",
+        "speaker": "Dadi",
+        "original_text": "Haan beta! Ab grated gajar daal do aur achhe se bhuno. Jab tak carrot ka colour change na ho aur raw smell na jaaye.",
+        "hinglish_text": "Haan beta! Ab grated gajar daal do aur achhe se bhuno. Jab tak carrot ka colour change na ho aur raw smell na jaaye.",
+        "english_text": "Yes dear! Now add the grated carrots and roast them well, until the color changes and the raw smell goes away.",
+        "language": "hinglish",
+        "is_cooking_instruction": true,
+        "preserved_expressions": [
+          "achhe se",
+          "bhuno"
+        ]
+      },
+      {
+        "id": "seg-6",
+        "start_time": 108.0,
+        "end_time": 142.0,
+        "timestamp_label": "01:48",
+        "speaker": "Dadi",
+        "original_text": "Ab ek katori doodh daalna, lekin pehle achhe se bhuno. Jaldi bilkul mat karna.",
+        "hinglish_text": "Ab ek katori doodh daalna, lekin pehle achhe se bhuno. Jaldi bilkul mat karna.",
+        "english_text": "Now add one bowl of milk, but roast the carrots well first. Do not rush at all.",
+        "language": "hinglish",
+        "is_cooking_instruction": true,
+        "preserved_expressions": [
+          "katori",
+          "achhe se",
+          "bhuno"
+        ]
+      },
+      {
+        "id": "seg-7",
+        "start_time": 143.0,
+        "end_time": 176.0,
+        "timestamp_label": "02:23",
+        "speaker": "Dadi",
+        "original_text": "Jab doodh gaadha ho jaaye, tab cheeni apne andaaz se daalna. Gajar meethi hai toh thodi kam rakhna.",
+        "hinglish_text": "Jab doodh gaadha ho jaaye, tab cheeni apne andaaz se daalna. Gajar meethi hai toh thodi kam rakhna.",
+        "english_text": "When the milk thickens, add sugar by feel. If the carrots are naturally sweet, keep it slightly less.",
+        "language": "hinglish",
+        "is_cooking_instruction": true,
+        "preserved_expressions": [
+          "gaadha",
+          "andaaz se"
+        ]
+      },
+      {
+        "id": "seg-8",
+        "start_time": 177.0,
+        "end_time": 210.0,
+        "timestamp_label": "02:57",
+        "speaker": "Dadi",
+        "original_text": "Aakhir mein lagbhag teen-chaar elaichi koot ke daal do, aur khushboo aane par ek mutthi dry fruits daalo.",
+        "hinglish_text": "Aakhir mein lagbhag teen-chaar elaichi koot ke daal do, aur khushboo aane par ek mutthi dry fruits daalo.",
+        "english_text": "At the end, add roughly 3–4 crushed cardamom pods, and once fragrant, finish with a handful of dry fruits.",
+        "language": "hinglish",
+        "is_cooking_instruction": true,
+        "preserved_expressions": [
+          "khushboo",
+          "mutthi"
+        ]
+      }
+    ],
+    "frames": [
+      {
+        "frame_id": "frm-1",
+        "timestamp": 15.0,
+        "timestamp_label": "00:15",
+        "image_url": "/images/step-grating.jpg",
+        "detected_action": "Hand-grating fresh red carrots",
+        "visual_cue": "Even strands piled over a brass plate; minimal pooling liquid.",
+        "dominant_color_hex": "#c65336",
+        "warmth_score": 0.38,
+        "motion_score": 14.2,
+        "confidence": 0.94,
+        "gesture": null,
+        "gesture_evidence": "none",
+        "observed_amount": null
+      },
+      {
+        "frame_id": "frm-2",
+        "timestamp": 75.0,
+        "timestamp_label": "01:15",
+        "image_url": "/images/step-roasting.jpg",
+        "detected_action": "Active stirring & roasting in ghee",
+        "visual_cue": "Glossy orange-red sheen deepening gently in heavy brass kadhai.",
+        "dominant_color_hex": "#c96428",
+        "warmth_score": 0.42,
+        "motion_score": 22.4,
+        "confidence": 0.91,
+        "gesture": null,
+        "gesture_evidence": "none",
+        "observed_amount": null
+      },
+      {
+        "frame_id": "frm-3",
+        "timestamp": 125.0,
+        "timestamp_label": "02:05",
+        "image_url": "/images/step-simmering.jpg",
+        "detected_action": "Simmering carrots with milk",
+        "visual_cue": "Creamy pale-orange bubbles steadily thickening around spatula.",
+        "dominant_color_hex": "#d48448",
+        "warmth_score": 0.33,
+        "motion_score": 9.5,
+        "confidence": 0.78,
+        "gesture": null,
+        "gesture_evidence": "none",
+        "observed_amount": null
+      },
+      {
+        "frame_id": "frm-4",
+        "timestamp": 198.0,
+        "timestamp_label": "03:18",
+        "image_url": "/images/gajar-halwa.jpg",
+        "detected_action": "Garnishing & serving finished halwa",
+        "visual_cue": "Cohesive rich terracotta-orange halwa topped with slivered nuts.",
+        "dominant_color_hex": "#b8542a",
+        "warmth_score": 0.4,
+        "motion_score": 4.1,
+        "confidence": 0.89,
+        "gesture": null,
+        "gesture_evidence": "none",
+        "observed_amount": null
+      }
+    ],
+    "created_at": "2026-12-20T17:02:58.520637+00:00",
+    "updated_at": "2026-12-20T17:03:02.881931+00:00"
+  },
+  "rec-b1c0b17ff3": {
+    "id": "rec-b1c0b17ff3",
+    "filename": "Reshmi Paratha Recipe _ Bina Stuffing Soft Aloo Paratha😍 #short   #paratha  #recipe.mp4",
+    "content_type": "video/mp4",
+    "media_type": "video",
+    "size_bytes": 4010857,
+    "duration_seconds": 13.23,
+    "storage_backend": "local",
+    "storage_key": "recordings/rec-b1c0b17ff3/Reshmi_Paratha_Recipe___Bina_Stuffing_Soft_Aloo_Paratha😍_#short___#paratha__#recipe.mp4",
+    "media_url": "/api/recordings/rec-b1c0b17ff3/media",
+    "title_hint": null,
+    "cook_name": "Dadi",
+    "language_hint": "hinglish",
+    "is_demo": false,
+    "status": "completed",
+    "progress_percent": 100,
+    "current_stage": "Preparing your recipe",
+    "processing_mode": "demo",
+    "error_message": null,
+    "recipe_id": "recipe-8efd532345",
+    "stages": [
+      {
+        "key": "transcription",
+        "agent_name": "Agent 1 · Transcription Agent",
+        "title": "Transcribing your Dadi's words",
+        "description": "Preserving Hindi, English & Hinglish expressions with speaker timestamps.",
+        "status": "completed",
+        "progress": 100,
+        "started_at": "2026-12-20T17:03:24.971575+00:00",
+        "completed_at": "2026-12-20T17:03:24.993600+00:00",
+        "summary": "Captured 1 timestamped segment(s) (Preserved demo/local transcript).",
+        "logs": [
+          "Initialized transcription (hinglish) preserving Hindi/Hinglish terms...",
+          "Retained traditional expressions: none flagged yet."
+        ]
+      },
+      {
+        "key": "action_recognition",
+        "agent_name": "Agent 2 · Cooking Action Recognition Agent",
+        "title": "Understanding cooking actions",
+        "description": "Extracting video frames with OpenCV to spot stirring, heat, and color cues.",
+        "status": "completed",
+        "progress": 100,
+        "started_at": "2026-12-20T17:03:25.015650+00:00",
+        "completed_at": "2026-12-20T17:03:28.043059+00:00",
+        "summary": "Analyzed 3 keyframe(s) (OpenCV live extraction).",
+        "logs": [
+          "Extracting video keyframes with OpenCV and analyzing warmth/motion/brightness shifts...",
+          "Detected stages: Initial setup & preparation, Active stirring & roasting, Noticeable appearance / brightness shift"
+        ]
+      },
+      {
+        "key": "timeline_alignment",
+        "agent_name": "Agent 3 · Timeline Alignment Agent",
+        "title": "Matching words with visuals",
+        "description": "Aligning spoken instructions with recorded video timestamps and flagging uncertainties.",
+        "status": "completed",
+        "progress": 100,
+        "started_at": "2026-12-20T17:03:28.046472+00:00",
+        "completed_at": "2026-12-20T17:03:28.059227+00:00",
+        "summary": "Aligned spoken instructions with visual keyframes cleanly.",
+        "logs": [
+          "Comparing spoken timestamp windows against visible cooking action timestamps...",
+          "Checked 3 keyframes against 1 spoken segments."
+        ]
+      },
+      {
+        "key": "recipe_extraction",
+        "agent_name": "Agent 4 · Recipe Extraction Agent",
+        "title": "Extracting ingredients",
+        "description": "Identifying ingredients, 'thoda sa' expressions, and separating casual chat.",
+        "status": "completed",
+        "progress": 100,
+        "started_at": "2026-12-20T17:03:28.072614+00:00",
+        "completed_at": "2026-12-20T17:03:28.088578+00:00",
+        "summary": "Filtered 0 casual chatter segment(s) and tagged vague quantities honestly.",
+        "logs": [
+          "Separating casual conversation from cooking steps and auditing 'thoda sa' measurements...",
+          "Measurement guard active: no missing exact quantities fabricated."
+        ]
+      },
+      {
+        "key": "recipe_generation",
+        "agent_name": "Agent 5 · Recipe Generation Agent",
+        "title": "Preparing your recipe",
+        "description": "Crafting a beginner-friendly heirloom recipe grounded in the recording.",
+        "status": "completed",
+        "progress": 100,
+        "started_at": "2026-12-20T17:03:28.115711+00:00",
+        "completed_at": "2026-12-20T17:03:28.136753+00:00",
+        "summary": "Saved 'Dadi's Family Recipe' with 1 ingredients and 1 synced steps.",
+        "logs": [
+          "Assembling beginner-friendly steps, visual cues, Dadi's quotes, and tips...",
+          "Recipe ready at /recipes/recipe-8efd532345"
+        ]
+      }
+    ],
+    "transcript": [
+      {
+        "id": "seg-1",
+        "start_time": 0.0,
+        "end_time": 15.0,
+        "timestamp_label": "00:00",
+        "speaker": "Dadi",
+        "original_text": "Session uploaded — configure Whisper API key for automatic speech-to-text, or edit transcript notes directly.",
+        "hinglish_text": "Session uploaded — configure Whisper API key for automatic speech-to-text.",
+        "english_text": "Session uploaded. Live transcription activates automatically when OPENAI_API_KEY is configured.",
+        "language": "hinglish",
+        "is_cooking_instruction": true,
+        "preserved_expressions": []
+      }
+    ],
+    "frames": [
+      {
+        "frame_id": "frm-1",
+        "timestamp": 0.0,
+        "timestamp_label": "00:00",
+        "image_url": "/api/recordings/rec-b1c0b17ff3/frames/frame_01.jpg",
+        "detected_action": "Initial setup & preparation",
+        "visual_cue": "Early frame showing kitchen setup before major heat or color transformation.",
+        "dominant_color_hex": "#907761",
+        "warmth_score": 0.183,
+        "motion_score": 0.0,
+        "confidence": 0.79,
+        "gesture": null,
+        "gesture_evidence": "none",
+        "observed_amount": null
+      },
+      {
+        "frame_id": "frm-2",
+        "timestamp": 4.4,
+        "timestamp_label": "00:04",
+        "image_url": "/api/recordings/rec-b1c0b17ff3/frames/frame_02.jpg",
+        "detected_action": "Active stirring & roasting",
+        "visual_cue": "Noticeable movement over warm-toned ingredients suggests stirring or sautéing. Verify exact utensil action in clip.",
+        "dominant_color_hex": "#a07854",
+        "warmth_score": 0.297,
+        "motion_score": 50.44,
+        "confidence": 0.84,
+        "gesture": null,
+        "gesture_evidence": "none",
+        "observed_amount": null
+      },
+      {
+        "frame_id": "frm-3",
+        "timestamp": 8.8,
+        "timestamp_label": "00:09",
+        "image_url": "/api/recordings/rec-b1c0b17ff3/frames/frame_03.jpg",
+        "detected_action": "Noticeable appearance / brightness shift",
+        "visual_cue": "Frame brightness rose significantly compared to the previous moment (possibly adding milk, water, or adjusting flame).",
+        "dominant_color_hex": "#746c68",
+        "warmth_score": 0.048,
+        "motion_score": 70.11,
+        "confidence": 0.76,
+        "gesture": null,
+        "gesture_evidence": "none",
+        "observed_amount": null
+      }
+    ],
+    "created_at": "2026-12-20T17:03:24.917999+00:00",
+    "updated_at": "2026-12-20T17:03:28.136790+00:00"
+  }
+}

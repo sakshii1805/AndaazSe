@@ -111,6 +111,74 @@ def test_no_frames_is_uncertain():
     assert al[0]["status"] == "uncertain" and al[0]["warning"]
 
 
+def gframe(i, t, gesture=None, evidence="none", amount=None, conf=0.9):
+    f = frame(i, t, conf=conf)
+    f.gesture, f.gesture_evidence, f.observed_amount = gesture, evidence, amount
+    return f
+
+
+def test_to_seconds():
+    assert L.to_seconds(70) == 70.0 and L.to_seconds("70") == 70.0
+    assert L.to_seconds("01:10") == 70.0 and L.to_seconds("0:01:10") == 70.0
+    assert L.to_seconds("soon") is None and L.to_seconds(None) is None and L.to_seconds(True) is None
+    assert L.to_seconds(-5) is None
+
+
+def test_gesture_linking_never_changes_the_quantity():
+    ings = [{"name": "ghee", "quantity_display": "thoda sa", "certainty": "needs_confirmation", "timestamp": "00:35"}]
+    frames = [gframe(1, 36, "pinching two fingers over the pan", "strong", "a small pinch-sized amount")]
+    out = L.link_gestures_to_ingredients(ings, frames, 10)[0]
+    assert out["quantity_display"] == "thoda sa" and out["certainty"] == "needs_confirmation"
+    assert "pinching" in out["visual_evidence"] and out["visual_estimate"] == "a small pinch-sized amount"
+
+
+def test_weak_or_distant_gestures_give_no_estimate():
+    ing = [{"name": "ghee", "quantity_display": "thoda sa", "certainty": "needs_confirmation", "timestamp": 35}]
+    weak = L.link_gestures_to_ingredients(ing, [gframe(1, 36, "hand near pan", "weak", "some")], 10)[0]
+    assert "visual_evidence" in weak and "visual_estimate" not in weak      # shown as a hint only
+    far = L.link_gestures_to_ingredients(ing, [gframe(1, 120, "pinch", "strong", "a pinch")], 10)[0]
+    assert "visual_evidence" not in far                                       # wrong moment
+    blurry = L.link_gestures_to_ingredients(ing, [gframe(1, 35, "pinch", "strong", "a pinch", conf=0.3)], 10)[0]
+    assert "visual_estimate" not in blurry                                    # low-confidence frame
+    exact = [{"name": "ghee", "quantity_display": "2 tbsp", "certainty": "exact", "timestamp": 35}]
+    assert "visual_evidence" not in L.link_gestures_to_ingredients(exact, [gframe(1, 35, "pinch", "strong", "x")], 10)[0]
+
+
+def test_numeric_video_amounts_are_dropped():
+    assert L.sanitize_observed_amount("about 2 tablespoons") is None
+    assert L.sanitize_observed_amount("250 ml") is None
+    assert L.sanitize_observed_amount("one heaped spoon") == "one heaped spoon"
+
+
+def test_action_agent_reads_gestures_and_extraction_links_them(tmp_path=None):
+    import pathlib, tempfile
+    d = pathlib.Path(tempfile.mkdtemp())
+    fr = [frame(1, 36, "pouring")]
+    (d / "1.jpg").write_bytes(b"jpg")
+
+    def stub(name, system, prompt, images):
+        if name == "action_recognition":
+            return {"frames": [{"frame_id": "frm-1", "detected_action": "adding ghee", "visual_cue": "melted, shiny", "confidence": 0.9,
+                                "gesture": "pinching two fingers over the pan", "gesture_evidence": "strong", "observed_amount": "3 tbsp"}]}
+        if name == "recipe_extraction":
+            return {"ingredients": [{"name": "ghee", "quantity_display": "thoda sa", "certainty": "needs_confirmation",
+                                     "original_expression": "thoda sa ghee", "timestamp_seconds": "00:35"}], "stages": []}
+        return None
+
+    llm.set_runner_override(stub)
+    try:
+        sp.action_recognition_agent(fr, d)
+        assert fr[0].gesture.startswith("pinching") and fr[0].gesture_evidence == "strong"
+        assert fr[0].observed_amount is None                                   # "3 tbsp" is a number, so it is dropped
+        ex = sp.recipe_extraction_agent([seg(1, 30, 40, "thoda sa ghee daalna")], "Dadi", None, fr)
+        ing = ex["ingredients"][0]
+        assert ing["timestamp"] == 35.0 and "pinching" in ing["visual_evidence"]
+        assert ing["quantity_display"] == "thoda sa ghee" or ing["quantity_display"] == "thoda sa"
+        assert "visual_estimate" not in ing
+    finally:
+        llm.set_runner_override(None)
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_"):

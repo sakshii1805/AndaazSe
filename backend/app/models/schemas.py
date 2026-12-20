@@ -59,6 +59,9 @@ class VisualFrameInfo(BaseModel):
     warmth_score: Optional[float] = None
     motion_score: Optional[float] = None
     confidence: float = 0.85
+    gesture: Optional[str] = None  # e.g. pinching fingers over the pan
+    gesture_evidence: str = "none"  # none | weak | strong
+    observed_amount: Optional[str] = None  # qualitative only, kept for strong evidence
 
 
 class AgentStageStatus(BaseModel):
@@ -113,6 +116,8 @@ class IngredientItem(BaseModel):
     user_note: Optional[str] = None
     preparation_note: Optional[str] = None
     timestamp: Optional[float] = None
+    visual_evidence: Optional[str] = None  # what the video shows (gesture) when the amount was not stated
+    visual_estimate: Optional[str] = None  # qualitative estimate, only with strong evidence; never auto-applied
 
 
 class RecipeStep(BaseModel):
@@ -133,6 +138,7 @@ class RecipeStep(BaseModel):
     alignment_confidence: float = 0.9
     alignment_status: str = "matched"  # matched | partial | uncertain
     uncertainty_warning: Optional[str] = None
+    verified_by_user: bool = False
     duration_hint: Optional[str] = None
 
 
@@ -213,3 +219,27 @@ class HealthResponse(BaseModel):
     s3_configured: bool
     mongo_configured: bool
     extra: Dict[str, Any] = Field(default_factory=dict)
+
+
+class SubstituteOption(BaseModel):
+    name: str
+    ratio: str
+    flavor_impact: str = ""
+    where_to_find: str = ""
+    match: str = "workable"  # close | workable | last_resort
+    tags: List[str] = Field(default_factory=list)  # vegan, dairy_free, gluten_free, nut_free
+    notes: Optional[str] = None
+    easy_to_find: Optional[bool] = None  # None when no region was given
+    source: str = "curated"  # curated | ai
+
+
+class SubstituteResponse(BaseModel):
+    ingredient_id: str
+    ingredient_name: str
+    matched_as: Optional[str] = None
+    region: Optional[str] = None
+    dietary: List[str] = Field(default_factory=list)
+    source: str = "none"  # curated | ai | none
+    quantity_note: str
+    heads_up: Optional[str] = None
+    substitutes: List[SubstituteOption] = Field(default_factory=list)

@@ -11,6 +11,7 @@ export default function Recipes() {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('All')
   const [cook, setCook] = useState('All')
+  const [sort, setSort] = useState<'newest' | 'name' | 'category'>('newest')
   const [confirmId, setConfirmId] = useState<string | null>(null)
 
   const load = () => listRecipes().then(setAll).catch((e) => setError(e instanceof Error ? e.message : 'Could not load recipes.'))
@@ -23,7 +24,10 @@ export default function Recipes() {
     const q = search.trim().toLowerCase()
     const hay = `${r.title} ${r.subtitle ?? ''} ${r.cook_name} ${r.region} ${r.tags.join(' ')} ${r.ingredients.map((i) => i.name).join(' ')}`.toLowerCase()
     return (!q || hay.includes(q)) && (category === 'All' || r.category === category) && (cook === 'All' || r.cook_name === cook)
-  })
+  }).sort((a, b) =>
+    sort === 'name' ? a.title.localeCompare(b.title)
+    : sort === 'category' ? a.category.localeCompare(b.category) || a.title.localeCompare(b.title)
+    : b.created_at.localeCompare(a.created_at))
 
   const remove = async (id: string) => {
     try { await deleteRecipe(id); setAll((a) => (a ?? []).filter((r) => r.id !== id)) } catch (e) { setError(e instanceof Error ? e.message : 'Delete failed') }
@@ -47,6 +51,11 @@ export default function Recipes() {
         </div>
         <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category" className="input w-auto">{categories.map((c) => <option key={c}>{c}</option>)}</select>
         <select value={cook} onChange={(e) => setCook(e.target.value)} aria-label="Cook" className="input w-auto">{cooks.map((c) => <option key={c}>{c}</option>)}</select>
+        <select value={sort} onChange={(e) => setSort(e.target.value as 'newest' | 'name' | 'category')} aria-label="Sort recipes" className="input w-auto">
+          <option value="newest">Newest first</option>
+          <option value="name">Dish name (A to Z)</option>
+          <option value="category">By category</option>
+        </select>
       </div>
 
       {error && <p role="alert" className="mt-6 rounded-2xl border border-[#d9806a]/50 bg-[#fbe9e4] p-3 text-sm text-[#a23a22]">{error}</p>}

@@ -15,6 +15,7 @@ export default function App() {
         <Route path="/processing/:recordingId" element={<Processing />} />
         <Route path="/recipes" element={<Recipes />} />
         <Route path="/recipes/:recipeId" element={<Recipe />} />
+        <Route path="/share/:token" element={<Recipe />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

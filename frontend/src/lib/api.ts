@@ -4,6 +4,7 @@ import type {
   RecipeRecord,
   RecipeStep,
   RecordingRecord,
+  SubstituteResponse,
 } from '../types'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
@@ -191,4 +192,59 @@ export function formatSeconds(seconds: number): string {
   const m = Math.floor(total / 60)
   const s = total % 60
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+}
+
+export async function getSubstitutes(
+  recipeId: string,
+  ingredientId: string,
+  region: string,
+  dietary: string[],
+): Promise<SubstituteResponse> {
+  const params = new URLSearchParams()
+  if (region) params.set('region', region)
+  dietary.forEach((d) => params.append('dietary', d))
+  const qs = params.toString()
+  const res = await fetch(
+    `${API_BASE}/api/recipes/${encodeURIComponent(recipeId)}/ingredients/${encodeURIComponent(ingredientId)}/substitutes${qs ? `?${qs}` : ''}`,
+  )
+  return handleJson<SubstituteResponse>(res)
+}
+
+export async function getSharedRecipe(token: string): Promise<RecipeRecord> {
+  const res = await fetch(`${API_BASE}/api/recipes/shared/${encodeURIComponent(token)}`)
+  return handleJson<RecipeRecord>(res)
+}
+
+export function attachRecipeMedia(
+  recipeId: string,
+  file: File,
+  onProgress: (percent: number) => void,
+): Promise<RecipeRecord> {
+  return new Promise((resolve, reject) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', `${API_BASE}/api/recipes/${encodeURIComponent(recipeId)}/media`)
+    xhr.upload.onprogress = (evt) => {
+      if (evt.lengthComputable) onProgress(Math.round((evt.loaded / evt.total) * 100))
+    }
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          resolve(JSON.parse(xhr.responseText) as RecipeRecord)
+        } catch {
+          reject(new Error('Invalid server response after upload.'))
+        }
+      } else {
+        try {
+          const body = JSON.parse(xhr.responseText)
+          reject(new Error(body?.detail || `Upload failed (${xhr.status})`))
+        } catch {
+          reject(new Error(`Upload failed (${xhr.status})`))
+        }
+      }
+    }
+    xhr.onerror = () => reject(new Error('Network error while uploading the recording.'))
+    xhr.send(formData)
+  })
 }

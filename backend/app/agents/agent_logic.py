@@ -189,3 +189,65 @@ def alignment_for_window(
 
 def chunked(items: Sequence[Any], size: int) -> List[Sequence[Any]]:
     return [items[i : i + size] for i in range(0, len(items), size)]
+
+
+# ----------------------------------------------------------------- timestamps & gestures
+
+def to_seconds(value: Any) -> Optional[float]:
+    """Accept 73, '73', '01:13' or '0:01:13'. Anything else becomes None (never a guess)."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value) if value >= 0 else None
+    text = str(value).strip()
+    if re.fullmatch(r"\d+(?:\.\d+)?", text):
+        return float(text)
+    m = re.fullmatch(r"(?:(\d+):)?(\d{1,2}):(\d{2})(?:\.\d+)?", text)
+    if m:
+        h, mi, sec = int(m.group(1) or 0), int(m.group(2)), int(m.group(3))
+        return float(h * 3600 + mi * 60 + sec)
+    return None
+
+
+_NUMERIC_AMOUNT = re.compile(r"\d+(?:\.\d+)?\s*(?:g|gm|gms|grams?|kg|ml|l|litres?|liters?|tbsp|tsp|tablespoons?|teaspoons?|cups?|oz)\b|\d+\s*/\s*\d+", re.I)
+
+
+def sanitize_observed_amount(text: Optional[str]) -> Optional[str]:
+    """A video cannot measure grams. Keep qualitative descriptions ('a heaped spoon'), drop numeric ones."""
+    t = (text or "").strip()
+    if not t or _NUMERIC_AMOUNT.search(t):
+        return None
+    return t[:100]
+
+
+def link_gestures_to_ingredients(
+    ingredients: Iterable[Dict[str, Any]],
+    frames: Sequence[Any],
+    tolerance: float,
+) -> List[Dict[str, Any]]:
+    """Attach what the video shows (hand gestures) to ingredients whose amount was not stated exactly.
+
+    Never changes quantity_display or certainty. A qualitative estimate is offered only when the
+    vision model reported strong evidence from a reasonably confident frame, and the user must
+    still choose to accept it.
+    """
+    out: List[Dict[str, Any]] = []
+    for raw in ingredients:
+        ing = dict(raw)
+        t = to_seconds(ing.get("timestamp"))
+        ing["timestamp"] = t
+        if t is not None and ing.get("certainty") != "exact":
+            candidates = [
+                f for f in frames
+                if abs(f.timestamp - t) <= tolerance
+                and getattr(f, "gesture", None)
+                and getattr(f, "gesture_evidence", "none") in ("weak", "strong")
+            ]
+            if candidates:
+                best = min(candidates, key=lambda f: abs(f.timestamp - t))
+                ing["visual_evidence"] = f"At {best.timestamp_label} the video shows: {best.gesture}."
+                amount = sanitize_observed_amount(getattr(best, "observed_amount", None))
+                if best.gesture_evidence == "strong" and amount and getattr(best, "confidence", 0) >= 0.6:
+                    ing["visual_estimate"] = amount
+        out.append(ing)
+    return out

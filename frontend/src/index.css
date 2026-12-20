@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./motion.css";
 
 @theme {
   --color-cream: #faf6f0;
@@ -72,4 +73,13 @@
     border-color: var(--color-terracotta);
     box-shadow: 0 0 0 3px rgba(192, 90, 55, 0.15);
   }
+}
+
+/* Handwritten notes and ruled recipe-card paper */
+.font-hand {
+  font-family: "Caveat", "Noto Sans Devanagari", cursive;
+}
+.ruled {
+  background-color: var(--color-parchment);
+  background-image: repeating-linear-gradient(transparent 0, transparent 35px, rgba(158, 68, 39, 0.13) 35px, rgba(158, 68, 39, 0.13) 36px);
 }

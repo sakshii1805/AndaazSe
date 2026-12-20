@@ -2,15 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
-  AlertTriangle, ArrowLeft, Clock, Download, Flame, Loader2, Lightbulb, Pencil, Play, Quote, Save, Share2, Users, X, XCircle,
+  AlertTriangle, ArrowLeft, ArrowLeftRight, Check, Eye, Clock, Download, Flame, Loader2, Lightbulb, Pencil, Play, Quote, Save, Share2, Upload, Users, X, XCircle,
 } from 'lucide-react'
+import SubstitutePanel from '../components/SubstitutePanel'
 import CertaintyBadge, { CERTAINTY_META } from '../components/CertaintyBadge'
 import { OrnamentalDivider } from '../components/Motifs'
-import { exportRecipePdf, formatSeconds, getRecipe, resolveMediaUrl, shareRecipe, updateRecipe } from '../lib/api'
+import { attachRecipeMedia, exportRecipePdf, formatSeconds, getRecipe, getSharedRecipe, resolveMediaUrl, shareRecipe, updateRecipe } from '../lib/api'
 import type { IngredientItem, MeasurementCertainty, RecipeRecord, RecipeStep } from '../types'
 
 export default function Recipe() {
-  const { recipeId = '' } = useParams()
+  const { recipeId = '', token = '' } = useParams()
+  const readOnly = !!token  // opened through a family share link
   const [recipe, setRecipe] = useState<RecipeRecord | null>(null)
   const [error, setError] = useState('')
   const [editing, setEditing] = useState(false)
@@ -21,14 +23,33 @@ export default function Recipe() {
   const [lang, setLang] = useState<'original' | 'english'>('original')
   const [now, setNow] = useState(0)
   const [mediaDuration, setMediaDuration] = useState(0)
+  const [openSub, setOpenSub] = useState<string | null>(null)
+  const [attachPct, setAttachPct] = useState<number | null>(null)
+  const [attachError, setAttachError] = useState('')
   const mediaRef = useRef<HTMLMediaElement | null>(null)
   const stopAt = useRef<number | null>(null)
 
   useEffect(() => {
-    getRecipe(recipeId).then(setRecipe).catch((e) => setError(e instanceof Error ? e.message : 'Could not load recipe.'))
-  }, [recipeId])
+    const load = token ? getSharedRecipe(token) : getRecipe(recipeId)
+    load.then(setRecipe).catch((e) => setError(e instanceof Error ? e.message : 'Could not load recipe.'))
+  }, [recipeId, token])
 
   const flash = (msg: string) => { setToast(msg); window.setTimeout(() => setToast(''), 2600) }
+
+  const attachFile = async (file: File | undefined) => {
+    if (!file || !recipe) return
+    setAttachError('')
+    setAttachPct(0)
+    try {
+      const updated = await attachRecipeMedia(recipe.id, file, setAttachPct)
+      setRecipe(updated)
+      flash('Recording attached. Now set when each step happens.')
+    } catch (e) {
+      setAttachError(e instanceof Error ? e.message : 'Could not attach the recording.')
+    } finally {
+      setAttachPct(null)
+    }
+  }
 
   const mediaUrl = resolveMediaUrl(recipe?.media_url)
   const isVideo = recipe?.media_type === 'video'
@@ -73,15 +94,22 @@ export default function Recipe() {
     } finally { setSaving(false) }
   }
 
-  const confirmIngredient = async (id: string, value: string | null) => {
+  const confirmIngredient = async (id: string, value: string | null, forced?: MeasurementCertainty) => {
     if (!recipe) return
     const next = recipe.ingredients.map((i) => {
       if (i.id !== id) return i
       if (value === null) return { ...i, confirmed_by_user: true } // keep the cook's own wording
-      const certainty: MeasurementCertainty = /\d/.test(value) ? 'exact' : 'traditional'
+      const certainty: MeasurementCertainty = forced ?? (/\d/.test(value) ? 'exact' : 'traditional')
       return { ...i, quantity_display: value, certainty, confirmed_by_user: true }
     })
     try { setRecipe(await updateRecipe(recipe.id, { ingredients: next })); flash('Saved') }
+    catch (e) { flash(e instanceof Error ? e.message : 'Could not save') }
+  }
+
+  const saveStep = async (stepId: string, change: Partial<RecipeStep>) => {
+    if (!recipe) return
+    const next = recipe.steps.map((s) => (s.id === stepId ? { ...s, ...change } : s))
+    try { setRecipe(await updateRecipe(recipe.id, { steps: next })); flash('Saved') }
     catch (e) { flash(e instanceof Error ? e.message : 'Could not save') }
   }
 
@@ -116,7 +144,13 @@ export default function Recipe() {
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8">
-      <Link to="/recipes" className="no-print inline-flex items-center gap-1 text-sm text-cocoa hover:text-terracotta-dark"><ArrowLeft size={16} /> My Family Recipes</Link>
+      {readOnly ? (
+        <p className="no-print rounded-2xl border border-sand bg-linen px-4 py-2.5 text-sm text-cocoa">
+          A family recipe shared with you. You can read it, replay the recording and download the PDF. <Link to="/" className="font-medium text-terracotta-dark underline">What is Andaaz Se?</Link>
+        </p>
+      ) : (
+        <Link to="/recipes" className="no-print inline-flex items-center gap-1 text-sm text-cocoa hover:text-terracotta-dark"><ArrowLeft size={16} /> My Family Recipes</Link>
+      )}
 
       {/* Header */}
       <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="warm-shadow mt-4 grid overflow-hidden rounded-[2rem] border border-sand/70 bg-parchment md:grid-cols-5">
@@ -136,9 +170,9 @@ export default function Recipe() {
           <div className="no-print mt-5 flex flex-wrap gap-2">
             {!editing ? (
               <>
-                <Btn onClick={startEdit} Icon={Pencil}>Edit</Btn>
+                {!readOnly && <Btn onClick={startEdit} Icon={Pencil}>Edit</Btn>}
                 <Btn onClick={onExport} Icon={Download}>Export PDF</Btn>
-                <Btn onClick={onShare} Icon={Share2}>Share</Btn>
+                {!readOnly && <Btn onClick={onShare} Icon={Share2}>Share</Btn>}
               </>
             ) : (
               <>
@@ -150,7 +184,7 @@ export default function Recipe() {
         </div>
       </motion.section>
 
-      {!editing && <ConfirmPanel ingredients={recipe.ingredients} onConfirm={confirmIngredient} cook={recipe.cook_name} />}
+      {!editing && !readOnly && <ConfirmPanel ingredients={recipe.ingredients} onConfirm={confirmIngredient} cook={recipe.cook_name} />}
 
       <TimelineBar
         steps={recipe.steps}
@@ -175,7 +209,17 @@ export default function Recipe() {
                 <li key={ing.id} className="p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <p className="text-lg font-medium">{ing.name}{ing.hindi_name && <span className="ml-2 text-sm text-taupe">({ing.hindi_name})</span>}</p>
+                      <button type="button" disabled={editing} aria-expanded={openSub === ing.id}
+                        onClick={() => setOpenSub(openSub === ing.id ? null : ing.id)}
+                        className="group inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-left text-lg font-medium">
+                        <span className={editing ? '' : 'underline decoration-terracotta/40 decoration-dotted underline-offset-4 group-hover:decoration-terracotta'}>{ing.name}</span>
+                        {ing.hindi_name && <span className="text-sm font-normal text-taupe">({ing.hindi_name})</span>}
+                        {!editing && (
+                          <span className="no-print inline-flex items-center gap-1 rounded-full bg-terracotta-soft px-2 py-0.5 text-xs font-medium text-terracotta-dark">
+                            <ArrowLeftRight size={12} /> {openSub === ing.id ? 'Hide substitutes' : 'Substitutes'}
+                          </span>
+                        )}
+                      </button>
                       {ing.preparation_note && <p className="text-sm text-taupe">{ing.preparation_note}</p>}
                     </div>
                     {!editing && (
@@ -187,7 +231,9 @@ export default function Recipe() {
                   </div>
                   {!editing && ing.original_expression && <p className="mt-1 text-sm italic text-cocoa">She said: "{ing.original_expression}"</p>}
                   {!editing && ing.ai_interpretation && <p className="mt-0.5 text-sm text-taupe">{ing.ai_interpretation}</p>}
+                  {!editing && ing.visual_evidence && <p className="mt-0.5 flex gap-1.5 text-sm text-cocoa"><Eye size={14} className="mt-1 shrink-0 text-terracotta" /> {ing.visual_evidence}</p>}
                   {!editing && ing.confirmed_by_user && <p className="mt-1 text-xs text-sage">Confirmed by you</p>}
+                  {!editing && openSub === ing.id && <SubstitutePanel recipeId={recipe.id} ingredient={ing} />}
                   {editing && (
                     <div className="mt-3 grid gap-2 sm:grid-cols-2">
                       <input className="input" value={ing.quantity_display} aria-label={`Quantity for ${ing.name}`}
@@ -210,7 +256,8 @@ export default function Recipe() {
             <h2 className="text-4xl font-semibold">Step by step</h2>
             <ol className="mt-5 space-y-5">
               {steps.map((st, idx) => {
-                const shaky = st.alignment_status !== 'matched' || !!st.uncertainty_warning
+                const verified = !!st.verified_by_user
+                const shaky = !verified && (st.alignment_status !== 'matched' || !!st.uncertainty_warning)
                 const pct = Math.round(st.alignment_confidence * 100)
                 return (
                   <li key={st.id} id={`step-${st.step_number}`}
@@ -249,12 +296,14 @@ export default function Recipe() {
                           <div className="h-1.5 w-28 overflow-hidden rounded-full bg-sand"><div className={`h-full ${pct >= 75 ? 'bg-sage' : pct >= 50 ? 'bg-saffron' : 'bg-[#c4553a]'}`} style={{ width: `${pct}%` }} /></div>
                           <span>{pct}% · {st.alignment_status}</span>
                         </div>
+                        {verified && <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-sage"><Check size={14} /> Match verified by you</p>}
                         {shaky && (
                           <p className="mt-2 flex gap-2 rounded-xl border border-saffron/40 bg-saffron-soft p-2.5 text-xs text-[#9a5f1d]">
                             <AlertTriangle size={14} className="mt-0.5 shrink-0" />
                             {st.uncertainty_warning || 'What was said and what is visible may not match here. Please check the recording.'}
                           </p>
                         )}
+                        {shaky && !readOnly && !editing && <StepVerifier step={st} playable={!!mediaUrl} currentTime={now} onSave={saveStep} />}
                       </div>
                     </div>
                   </li>
@@ -325,6 +374,18 @@ export default function Recipe() {
                 <div className="p-5 text-sm text-cocoa">
                   <p className="font-display text-xl font-semibold">Original recording</p>
                   <p className="mt-1">No recording is attached to this recipe, so timestamps are shown for reference only.</p>
+                  {!readOnly && (
+                    <div className="mt-3">
+                      <label className={`btn-press inline-flex cursor-pointer items-center gap-2 rounded-full bg-terracotta px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-terracotta-dark ${attachPct !== null ? 'pointer-events-none opacity-70' : ''}`}>
+                        {attachPct !== null ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
+                        {attachPct !== null ? `Uploading ${attachPct}%` : 'Attach a video or audio recording'}
+                        <input type="file" accept="video/*,audio/*" className="sr-only" disabled={attachPct !== null}
+                          onChange={(e) => { void attachFile(e.target.files?.[0]); e.target.value = '' }} />
+                      </label>
+                      <p className="mt-2 text-xs text-taupe">After attaching, each step will ask you to set when it really happens in the recording. Nothing is matched automatically.</p>
+                      {attachError && <p className="mt-2 text-xs text-[#a23a22]">{attachError}</p>}
+                    </div>
+                  )}
                 </div>
               )}
               <div className="border-t border-sand/70 px-4 py-2 text-xs text-taupe">{mediaUrl ? `Now playing ${formatSeconds(now)}` : 'Timeline playback unavailable'}</div>
@@ -384,7 +445,7 @@ function TimelineBar({ steps, duration, now, playable, onSeek }: {
               onClick={() => { onSeek(st.start_time, st.end_time); document.getElementById(`step-${st.step_number}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }}
               title={`${st.step_number}. ${st.title} (${st.timestamp_label}) · ${st.alignment_status}`}
               style={{ left: `${Math.min(left, 97)}%`, width: `${width}%` }}
-              className={`absolute top-1.5 flex h-9 items-center justify-center rounded-full text-xs font-semibold text-white shadow-sm transition-transform enabled:hover:scale-105 disabled:cursor-default ${STATUS_COLOR[st.alignment_status] ?? 'bg-taupe'}`}
+              className={`absolute top-1.5 flex h-9 items-center justify-center rounded-full text-xs font-semibold text-white shadow-sm transition-transform enabled:hover:scale-105 disabled:cursor-default ${st.verified_by_user ? 'bg-sage' : STATUS_COLOR[st.alignment_status] ?? 'bg-taupe'}`}
             >
               {st.step_number}
             </button>
@@ -398,7 +459,7 @@ function TimelineBar({ steps, duration, now, playable, onSeek }: {
 }
 
 function ConfirmPanel({ ingredients, onConfirm, cook }: {
-  ingredients: IngredientItem[]; onConfirm: (id: string, value: string | null) => void; cook: string
+  ingredients: IngredientItem[]; onConfirm: (id: string, value: string | null, forced?: MeasurementCertainty) => void; cook: string
 }) {
   const pending = ingredients.filter((i) => i.certainty === 'needs_confirmation' && !i.confirmed_by_user)
   const [values, setValues] = useState<Record<string, string>>({})
@@ -413,6 +474,15 @@ function ConfirmPanel({ ingredients, onConfirm, cook }: {
         {pending.map((ing) => (
           <li key={ing.id} className="rounded-2xl bg-parchment p-3">
             <p className="font-medium">{ing.name} <span className="text-sm font-normal text-taupe">· she said: "{ing.original_expression || ing.quantity_display}"</span></p>
+            {ing.visual_evidence && (
+              <p className="mt-1 flex gap-1.5 text-sm text-cocoa"><Eye size={14} className="mt-1 shrink-0 text-terracotta" /> {ing.visual_evidence}</p>
+            )}
+            {ing.visual_estimate && (
+              <button onClick={() => onConfirm(ing.id, `${ing.visual_estimate} (estimated from video)`, 'approximate')}
+                className="mt-2 rounded-full border border-terracotta/40 bg-terracotta-soft px-3 py-1.5 text-sm font-medium text-terracotta-dark hover:border-terracotta">
+                Use the video's estimate: {ing.visual_estimate}
+              </button>
+            )}
             <div className="mt-2 flex flex-wrap gap-2">
               <input className="input min-w-48 flex-1" placeholder="e.g. 1 katori (about 150 ml)" aria-label={`Amount of ${ing.name}`}
                 value={values[ing.id] ?? ''} onChange={(e) => setValues((v) => ({ ...v, [ing.id]: e.target.value }))} />
@@ -424,5 +494,58 @@ function ConfirmPanel({ ingredients, onConfirm, cook }: {
         ))}
       </ul>
     </section>
+  )
+}
+
+function parseClock(text: string): number | null {
+  const m = text.trim().match(/^(\d+):([0-5]?\d)$/)
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null
+}
+
+function StepVerifier({ step, playable, currentTime, onSave }: {
+  step: RecipeStep; playable: boolean; currentTime: number; onSave: (id: string, change: Partial<RecipeStep>) => void
+}) {
+  const [fixing, setFixing] = useState(false)
+  const [start, setStart] = useState(formatSeconds(step.start_time))
+  const [end, setEnd] = useState(formatSeconds(step.end_time))
+  const s = parseClock(start)
+  const e = parseClock(end)
+  const valid = s !== null && e !== null && e > s
+
+  return (
+    <div className="no-print mt-2">
+      <div className="flex flex-wrap gap-2">
+        <button onClick={() => onSave(step.id, { verified_by_user: true, uncertainty_warning: null })}
+          className="inline-flex items-center gap-1.5 rounded-full border border-sage/40 bg-sage-soft px-3 py-1.5 text-xs font-medium text-sage hover:border-sage">
+          <Check size={13} /> This match is correct
+        </button>
+        <button onClick={() => setFixing((v) => !v)} aria-expanded={fixing}
+          className="rounded-full border border-sand bg-cream px-3 py-1.5 text-xs font-medium text-cocoa hover:border-terracotta/60">
+          Fix the timing
+        </button>
+      </div>
+      {fixing && (
+        <div className="mt-2 rounded-2xl border border-sand bg-cream p-3 text-sm">
+          <p className="text-xs text-cocoa">Enter when this step really happens in the recording (mm:ss).{playable ? ' Pause the player at the right moment and use the buttons to copy that time.' : ''}</p>
+          <div className="mt-2 flex flex-wrap items-end gap-3">
+            <label className="text-xs font-medium text-cocoa">Starts
+              <input className="input mt-1 w-24 py-1" value={start} onChange={(ev) => setStart(ev.target.value)} aria-label="Step start time" />
+            </label>
+            <label className="text-xs font-medium text-cocoa">Ends
+              <input className="input mt-1 w-24 py-1" value={end} onChange={(ev) => setEnd(ev.target.value)} aria-label="Step end time" />
+            </label>
+            {playable && (
+              <>
+                <button type="button" onClick={() => setStart(formatSeconds(currentTime))} className="rounded-full border border-sand px-3 py-1.5 text-xs text-cocoa hover:border-terracotta/60">Use player time as start</button>
+                <button type="button" onClick={() => setEnd(formatSeconds(currentTime))} className="rounded-full border border-sand px-3 py-1.5 text-xs text-cocoa hover:border-terracotta/60">as end</button>
+              </>
+            )}
+            <button disabled={!valid} onClick={() => { if (valid) { onSave(step.id, { start_time: s!, end_time: e!, timestamp_label: formatSeconds(s!), verified_by_user: true, uncertainty_warning: null }); setFixing(false) } }}
+              className="rounded-full bg-terracotta px-4 py-1.5 text-xs font-medium text-white hover:bg-terracotta-dark disabled:opacity-50">Save timing</button>
+          </div>
+          {!valid && <p className="mt-1 text-xs text-[#a23a22]">Use mm:ss, with the end after the start.</p>}
+        </div>
+      )}
+    </div>
   )
 }

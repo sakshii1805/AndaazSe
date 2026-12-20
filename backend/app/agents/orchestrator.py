@@ -561,7 +561,7 @@ class AndaazAgentOrchestrator:
             llm_data = None
             extracted = None
             if recording.processing_mode != "demo" and used_live_stt:
-                extracted = sp.recipe_extraction_agent(transcript, active_cook, recording.title_hint)
+                extracted = sp.recipe_extraction_agent(transcript, active_cook, recording.title_hint, frames)
 
             self._update_stage(
                 recording,
@@ -653,7 +653,9 @@ class AndaazAgentOrchestrator:
                     ai_interpretation=raw.get("ai_interpretation") or cls_info["ai_interpretation"],
                     certainty=cert,
                     preparation_note=raw.get("preparation_note"),
-                    timestamp=raw.get("timestamp"),
+                    timestamp=sp.logic.to_seconds(raw.get("timestamp")),
+                    visual_evidence=raw.get("visual_evidence"),
+                    visual_estimate=raw.get("visual_estimate"),
                 )
             )
 

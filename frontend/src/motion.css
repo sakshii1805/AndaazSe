@@ -1,0 +1,89 @@
+/* Andaaz Se - motion.css
+   Pure CSS effects. Import once: add  @import "./motion.css";  at the top of src/index.css
+   (or  import './motion.css'  in main.tsx). */
+
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- 1. Entrance on page load ---------- */
+@keyframes slide-up   { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: none; } }
+@keyframes slide-left { from { opacity: 0; transform: translateX(-48px); } to { opacity: 1; transform: none; } }
+@keyframes slide-right{ from { opacity: 0; transform: translateX(48px); }  to { opacity: 1; transform: none; } }
+@keyframes zoom-in    { from { opacity: 0; transform: scale(0.92); }       to { opacity: 1; transform: none; } }
+
+.anim-up    { animation: slide-up    0.8s var(--ease-out) both; }
+.anim-left  { animation: slide-left  0.9s var(--ease-out) both; }
+.anim-right { animation: slide-right 0.9s var(--ease-out) both; }
+.anim-zoom  { animation: zoom-in     0.9s var(--ease-out) both; }
+
+/* stagger helpers: add d1..d5 next to an anim-* class */
+.d1 { animation-delay: 0.10s; } .d2 { animation-delay: 0.22s; }
+.d3 { animation-delay: 0.34s; } .d4 { animation-delay: 0.46s; }
+.d5 { animation-delay: 0.58s; }
+
+/* ---------- 2. Reveal while scrolling ---------- */
+/* Add class "reveal" (slides up), "reveal-left" or "reveal-right". */
+@supports (animation-timeline: view()) {
+  .reveal, .reveal-left, .reveal-right {
+    animation: slide-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 55%;
+  }
+  .reveal-left  { animation-name: slide-left; }
+  .reveal-right { animation-name: slide-right; }
+}
+/* Browsers without scroll-driven animations just show everything normally. */
+
+/* ---------- 3. Hover / click effects ---------- */
+.lift { transition: transform 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out); }
+.lift:hover  { transform: translateY(-6px); box-shadow: 0 18px 36px -16px rgba(90, 50, 30, 0.35); }
+.lift:active { transform: translateY(-2px) scale(0.99); }
+
+.photo-zoom { overflow: hidden; }
+.photo-zoom img { transition: transform 0.8s var(--ease-out); }
+.photo-zoom:hover img { transform: scale(1.07); }
+
+.btn-press { transition: transform 0.15s ease; }
+.btn-press:active { transform: scale(0.95); }
+
+/* shine sweep across a button on hover */
+.btn-shine { position: relative; overflow: hidden; }
+.btn-shine::after {
+  content: ""; position: absolute; inset: 0 auto 0 -60%; width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,0.45), transparent);
+  transform: skewX(-20deg);
+}
+.btn-shine:hover::after { animation: shine 0.8s ease; }
+@keyframes shine { to { left: 130%; } }
+
+/* gentle floating, for stickers and logos */
+@keyframes float { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-10px) rotate(2deg); } }
+.float { animation: float 6s ease-in-out infinite; }
+
+/* ---------- 4. Scrolling phrase strip ---------- */
+/* <div class="marquee"><div class="marquee-track"><span>thoda sa</span>...same spans again...</div></div> */
+.marquee { overflow: hidden; }
+.marquee-track { display: flex; gap: 3rem; width: max-content; animation: marquee 28s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* ---------- 5. Click-to-flip card ---------- */
+/* <button class="flip" onClick={...}> or use the CSS-only checkbox version below:
+   <label class="flip"><input type="checkbox" class="sr-only" />
+     <span class="flip-inner"><span class="flip-front">..</span><span class="flip-back">..</span></span></label> */
+.flip { perspective: 1000px; display: block; cursor: pointer; }
+.flip-inner { display: grid; transition: transform 0.7s var(--ease-out); transform-style: preserve-3d; }
+.flip-front, .flip-back { grid-area: 1 / 1; backface-visibility: hidden; }
+.flip-back { transform: rotateY(180deg); }
+.flip:has(input:checked) .flip-inner { transform: rotateY(180deg); }
+
+/* ---------- Respect "reduce motion" ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-timeline: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

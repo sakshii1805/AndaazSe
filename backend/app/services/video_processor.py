@@ -40,6 +40,21 @@ def _classify_frame_cue(
     frame_index: int,
     total_frames: int,
 ) -> Tuple[str, str, float]:
+    """OpenCV colour and motion can only hint at what is happening, so cap how sure we claim to be."""
+    title, cue, confidence = _classify_frame_cue_raw(
+        warmth, motion_score, brightness_delta, saturation, frame_index, total_frames
+    )
+    return title, cue, min(confidence, 0.6)
+
+
+def _classify_frame_cue_raw(
+    warmth: float,
+    motion_score: float,
+    brightness_delta: float,
+    saturation: float,
+    frame_index: int,
+    total_frames: int,
+) -> Tuple[str, str, float]:
     """Infer observable visual cooking state from CV metrics without over-claiming."""
     ratio = frame_index / max(1, total_frames - 1)
 
@@ -52,13 +67,13 @@ def _classify_frame_cue(
     if saturation > 105 and warmth > 0.22:
         return (
             "Rich orange/red color stage",
-            "High warm-pigment saturation detected in the frame—consistent with roasted carrots, masala, or spiced base.",
+            "Strong warm colours in this frame. What they come from was not identified.",
             0.81,
         )
     if brightness_delta > 16.0:
         return (
             "Noticeable appearance / brightness shift",
-            "Frame brightness rose significantly compared to the previous moment (possibly adding milk, water, or adjusting flame).",
+            "Frame brightness changed noticeably compared to the previous moment. The cause was not identified.",
             0.76,
         )
     if motion_score > 11.0:
@@ -217,3 +232,26 @@ def analyze_video_with_opencv(
         "duration_seconds": round(duration, 2),
     }
     return round(duration, 2), frames, meta
+
+
+def extract_frame_at(video_path: Path, seconds: float, out_path: Path) -> bool:
+    """Save the single frame at `seconds` as a JPEG. Returns False when it can't be done
+    (OpenCV missing, audio-only file, time past the end), so callers simply show no frame."""
+    try:
+        import cv2
+    except Exception as exc:
+        logger.warning("OpenCV unavailable, cannot extract a frame (%s)", exc)
+        return False
+
+    cap = cv2.VideoCapture(str(video_path))
+    try:
+        if not cap.isOpened():
+            return False
+        cap.set(cv2.CAP_PROP_POS_MSEC, max(0.0, seconds) * 1000.0)
+        ok, frame = cap.read()
+        if not ok or frame is None:
+            return False
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        return bool(cv2.imwrite(str(out_path), frame))
+    finally:
+        cap.release()

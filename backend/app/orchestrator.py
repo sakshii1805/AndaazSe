@@ -215,7 +215,7 @@ class AndaazAgentOrchestrator:
 
         # If it looks like a Gajar Ka Halwa session (or demo), use the rich Gajar Ka Halwa structure
         # while attaching the user's ACTUAL uploaded media URL and real OpenCV frames!
-        if recording.is_demo or "halwa" in lower_hint or "gajar" in lower_hint or "carrot" in lower_hint:
+        if recording.is_demo:
             base = build_gajar_halwa_recipe(
                 recipe_id=recipe_id,
                 recording_id=recording.id,
@@ -245,7 +245,37 @@ class AndaazAgentOrchestrator:
         inferred_title = title_hint.strip() if title_hint and title_hint.strip() else f"{cook_name}'s Family Recipe"
         steps: List[RecipeStep] = []
         frame_times = [f.timestamp for f in frames]
-        source_segments = [s for s in transcript if s.is_cooking_instruction] or transcript
+        real_segments = [s for s in transcript if s.id != "seg-placeholder"]
+        source_segments = [s for s in real_segments if s.is_cooking_instruction] or real_segments
+
+        if not source_segments and frames:
+            # Nothing was transcribed. Offer moments to review, without pretending to know what was said.
+            picks = frames[:: max(1, len(frames) // 6)]
+            for idx, f in enumerate(picks):
+                end = picks[idx + 1].timestamp if idx + 1 < len(picks) else f.timestamp + 5.0
+                steps.append(
+                    RecipeStep(
+                        id=f"step-{idx + 1}",
+                        step_number=idx + 1,
+                        title=f"Moment at {f.timestamp_label}",
+                        instruction=(
+                            f"Watch the recording at {f.timestamp_label}. Nothing was transcribed, "
+                            "so what was said here is not recorded yet."
+                        ),
+                        beginner_tip="Add an OpenAI API key to transcribe the audio and generate real steps.",
+                        visual_cue=f.visual_cue,
+                        original_quote=None,
+                        english_quote=None,
+                        start_time=f.timestamp,
+                        end_time=end,
+                        timestamp_label=f.timestamp_label,
+                        frame_url=f.image_url,
+                        detected_visual_action=f.detected_action,
+                        alignment_confidence=0.3,
+                        alignment_status="uncertain",
+                        uncertainty_warning="No speech was transcribed, so nothing could be matched to this frame.",
+                    )
+                )
 
         for idx, seg in enumerate(source_segments):
             aligned = align_timestamps_tool(seg.start_time, seg.end_time, frame_times)
@@ -377,10 +407,7 @@ class AndaazAgentOrchestrator:
             if not transcript:
                 # Use grounded sample transcript for demo/gajar halwa or timestamp placeholders for uploaded clips
                 sample_halwa = build_gajar_halwa_recipe(cook_name=active_cook)
-                if recording.is_demo or any(
-                    k in (recording.title_hint or recording.filename).lower()
-                    for k in ("halwa", "gajar", "carrot")
-                ):
+                if recording.is_demo:
                     transcript = sample_halwa.transcript
                     for seg in transcript:
                         if seg.speaker == "Dadi":
@@ -388,16 +415,16 @@ class AndaazAgentOrchestrator:
                 else:
                     transcript = [
                         TranscriptSegment(
-                            id="seg-1",
+                            id="seg-placeholder",
                             start_time=0.0,
                             end_time=15.0,
                             timestamp_label="00:00",
-                            speaker=active_cook,
-                            original_text="Session uploaded — configure Whisper API key for automatic speech-to-text, or edit transcript notes directly.",
-                            hinglish_text="Session uploaded — configure Whisper API key for automatic speech-to-text.",
-                            english_text="Session uploaded. Live transcription activates automatically when OPENAI_API_KEY is configured.",
+                            speaker="System",
+                            original_text="This recording has not been transcribed. Add OPENAI_API_KEY to backend/.env to turn on speech-to-text.",
+                            hinglish_text="This recording has not been transcribed. Add OPENAI_API_KEY to backend/.env to turn on speech-to-text.",
+                            english_text="This recording has not been transcribed. Add OPENAI_API_KEY to backend/.env to turn on speech-to-text.",
                             language=recording.language_hint,
-                            is_cooking_instruction=True,
+                            is_cooking_instruction=False,
                             preserved_expressions=[],
                         )
                     ]
@@ -564,7 +591,7 @@ class AndaazAgentOrchestrator:
             llm_data = None
             extracted = None
             if recording.processing_mode != "demo" and used_live_stt:
-                extracted = sp.recipe_extraction_agent(transcript, active_cook, recording.title_hint)
+                extracted = sp.recipe_extraction_agent(transcript, active_cook, recording.title_hint, frames)
 
             self._update_stage(
                 recording,
@@ -656,7 +683,9 @@ class AndaazAgentOrchestrator:
                     ai_interpretation=raw.get("ai_interpretation") or cls_info["ai_interpretation"],
                     certainty=cert,
                     preparation_note=raw.get("preparation_note"),
-                    timestamp=raw.get("timestamp"),
+                    timestamp=sp.logic.to_seconds(raw.get("timestamp")),
+                    visual_evidence=raw.get("visual_evidence"),
+                    visual_estimate=raw.get("visual_estimate"),
                 )
             )
 
